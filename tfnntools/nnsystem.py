@@ -31,7 +31,7 @@ class NNSystem(object):
         """Build the TF graph."""
         if params is None:
             params = {}
-        tf.reset_default_graph()
+        tf.compat.v1.reset_default_graph()
         self._debug_mode=debug_mode
         if self._debug_mode:
             print('User parameters NNSystem...')
@@ -54,29 +54,29 @@ class NNSystem(object):
          
         self._name = self._net.name
         self._add_optimizer()
-        self._saver = tf.train.Saver(tf.global_variables(), max_to_keep=500)
+        self._saver = tf.compat.v1.train.Saver(tf.compat.v1.global_variables(), max_to_keep=500)
         utils.show_all_variables()
-        self._summaries = tf.summary.merge(tf.get_collection("train"))
+        self._summaries = tf.compat.v1.summary.merge(tf.compat.v1.get_collection("train"))
 
     def _add_optimizer(self):
-        update_ops = tf.get_collection(tf.GraphKeys.UPDATE_OPS)
+        update_ops = tf.compat.v1.get_collection(tf.compat.v1.GraphKeys.UPDATE_OPS)
         with tf.control_dependencies(update_ops):
             learning_rate = self._params['optimization']['learning_rate']
             kwargs = self._params['optimization']['kwargs']
-            self._optimizer = tf.train.AdamOptimizer(learning_rate=learning_rate, **kwargs)
+            self._optimizer = tf.compat.v1.train.AdamOptimizer(learning_rate=learning_rate, **kwargs)
 #             self._gradients = self._optimizer.compute_gradients(self._net.loss)
 #             self._optimize = self._optimizer.apply_gradients(self._gradients)
             self._optimize = self._optimizer.minimize(self._net.loss)
-        tf.summary.scalar("training/loss", self._net.loss, collections=["train"])
+        tf.compat.v1.summary.scalar("training/loss", self._net.loss, collections=["train"])
         
         
         # Gradient norm summary
-        with tf.name_scope('gradients'):
+        with tf.compat.v1.name_scope('gradients'):
             for g,v in self._optimizer.compute_gradients(self._net.loss):
                 tf_last_grad_norm = tf.sqrt(tf.reduce_mean(g**2))
                 name = v.name.split('/')[-1]
                 name = name.replace(':','')
-                tf_gradnorm_summary = tf.summary.scalar('grad_norm_{}'.format(name), tf_last_grad_norm,collections=["train"])
+                tf_gradnorm_summary = tf.compat.v1.summary.scalar('grad_norm_{}'.format(name), tf_last_grad_norm, collections=["train"])
 
     def _get_dict(self, index=None, **kwargs):
         """Return a dictionary with the argument for the architecture."""
@@ -115,19 +115,19 @@ class NNSystem(object):
         os.makedirs(self._params['save_dir'], exist_ok=True)
 #         run_config = tf.ConfigProto()
 
-        gpu_options = tf.GPUOptions(per_process_gpu_memory_fraction=1.0, allow_growth=True)
-        run_config = tf.ConfigProto(allow_soft_placement=True,
+        gpu_options = tf.compat.v1.GPUOptions(per_process_gpu_memory_fraction=1.0, allow_growth=True)
+        run_config = tf.compat.v1.ConfigProto(allow_soft_placement=True,
                                     gpu_options=gpu_options)
-        with tf.Session(config=run_config) as self._sess:
+        with tf.compat.v1.Session(config=run_config) as self._sess:
             if resume:
                 print('Load weights in the network')
                 self.load(sess=self._sess, checkpoint=checkpoint)
             else:
-                self._sess.run(tf.global_variables_initializer())
+                self._sess.run(tf.compat.v1.global_variables_initializer())
                 utils.saferm(self.params['summary_dir'])
                 utils.saferm(self.params['save_dir'])
 
-            self._summary_writer = tf.summary.FileWriter(
+            self._summary_writer = tf.compat.v1.summary.FileWriter(
                 self._params['summary_dir'], self._sess.graph)
             try:
                 self._epoch = 0
@@ -260,14 +260,14 @@ class NNSystem(object):
             feed_dict = self._get_dict(**kwargs)
             return self._sess.run(tensor, feed_dict=feed_dict)
 
-        with tf.Session() as self._sess:
+        with tf.compat.v1.Session() as self._sess:
 
             if self.load(checkpoint=checkpoint):
                 print("Model loaded.")
             else:
                 raise ValueError("Unable to load the model")
 
-            self._sess.run([tf.local_variables_initializer()])
+            self._sess.run([tf.compat.v1.local_variables_initializer()])
             feed_dict = self._get_dict(**kwargs)
 
             return self._sess.run(tensor, feed_dict=feed_dict)
@@ -277,8 +277,8 @@ class NNSystem(object):
         return self.eval(outputs, **kwargs)
 
     def get_var(self, name, checkpoint=None):
-        var = [v for v in tf.global_variables() if v.name == name][0]
-        with tf.Session() as self._sess:
+        var = [v for v in tf.compat.v1.global_variables() if v.name == name][0]
+        with tf.compat.v1.Session() as self._sess:
 
             if self.load(checkpoint=checkpoint):
                 print("Model loaded.")
@@ -288,7 +288,7 @@ class NNSystem(object):
         return val
     
     def loss(self, dataset, checkpoint=None):
-        with tf.Session() as self._sess:
+        with tf.compat.v1.Session() as self._sess:
 
             if self.load(checkpoint=checkpoint):
                 print("Model loaded.")
@@ -311,9 +311,9 @@ class NNSystem(object):
 class ValidationNNSystem(NNSystem):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._validation_loss = tf.placeholder(tf.float32, name='validation_loss')
-        tf.summary.scalar("validation/loss", self._validation_loss, collections=["validation"])
-        self._summaries_validation = tf.summary.merge(tf.get_collection("validation"))
+        self._validation_loss = tf.compat.v1.placeholder(tf.float32, name='validation_loss')
+        tf.compat.v1.summary.scalar("validation/loss", self._validation_loss, collections=["validation"])
+        self._summaries_validation = tf.compat.v1.summary.merge(tf.compat.v1.get_collection("validation"))
 
 
     def train(self, dataset_train, dataset_validation, resume=False):
