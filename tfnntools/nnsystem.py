@@ -136,7 +136,7 @@ class NNSystem(object):
                 self._time['prev_iter_time'] = self._time['start_time']
 
                 print('Start training')
-                while self._epoch < self._n_epoch:
+                while True:
                     for idx, batch in enumerate(
                             dataset.iter(batch_size)):
                         feed_dict = self._get_dict(**self._net.batch2dict(batch))
@@ -155,6 +155,10 @@ class NNSystem(object):
                         if (np.mod(self._counter, self.params['save_every']) == 0) | self._save_current_step:
                             self._save(self._counter)
                             self._save_current_step = False
+                        
+                    current_time = time.time()
+                    if current_time - self._time['start_time'] > 60 * 60 * 24:
+                        break
 
 
                     self._epoch += 1
